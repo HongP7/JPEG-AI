@@ -46,8 +46,11 @@ class FactorizedPrior(nn.Module):
         self.log_scale = nn.Parameter(torch.full((1, channels, 1, 1), init_log_scale))
         self.min_prob = float(min_prob)
 
+    def scale(self) -> torch.Tensor:
+        return torch.exp(torch.clamp(self.log_scale, min=-4.0, max=4.0))
+
     def forward(self, z_hat: torch.Tensor) -> torch.Tensor:
-        scale = torch.exp(torch.clamp(self.log_scale, min=-4.0, max=4.0))
+        scale = self.scale()
         return gaussian_likelihood(
             z_hat, mean=torch.zeros_like(z_hat), scale=scale, min_prob=self.min_prob
         )
@@ -242,24 +245,38 @@ class HyperpriorAutoencoder(nn.Module):
         )
         self.z_prior = FactorizedPrior(channels=hyper_ch)
 
+    def entropy_parameters(self, z_hat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        hyper_params = self.h_s(z_hat)
+        if self.variant == "mean_scale_hyperprior":
+            mean_y, raw_scale_y = torch.chunk(hyper_params, chunks=2, dim=1)
+        else:
+            mean_y = torch.zeros(
+                z_hat.shape[0],
+                self.latent_ch,
+                z_hat.shape[2] * 4,
+                z_hat.shape[3] * 4,
+                device=z_hat.device,
+                dtype=z_hat.dtype,
+            )
+            raw_scale_y = hyper_params
+        scale_y = F.softplus(raw_scale_y) + 0.1
+        return mean_y, scale_y
+
     def forward(self, x: torch.Tensor) -> Dict[str, Any]:
         y = self.g_a(x)
         z = self.h_a(y)
 
         z_hat = quantize_ste(z, training=self.training)
-        y_hat = quantize_ste(y, training=self.training)
-
-        hyper_params = self.h_s(z_hat)
-        if self.variant == "mean_scale_hyperprior":
-            mean_y, raw_scale_y = torch.chunk(hyper_params, chunks=2, dim=1)
-        else:
-            mean_y = torch.zeros_like(y_hat)
-            raw_scale_y = hyper_params
-
-        scale_y = F.softplus(raw_scale_y) + 0.1
+        mean_y, scale_y = self.entropy_parameters(z_hat)
+        y_centered_hat = quantize_ste(y - mean_y, training=self.training)
+        y_hat = y_centered_hat + mean_y
         x_hat = self.g_s(y_hat)
 
-        lk_y = gaussian_likelihood(y_hat, mean=mean_y, scale=scale_y)
+        lk_y = gaussian_likelihood(
+            y_centered_hat,
+            mean=torch.zeros_like(y_centered_hat),
+            scale=scale_y,
+        )
         lk_z = self.z_prior(z_hat)
 
         return {
@@ -269,6 +286,7 @@ class HyperpriorAutoencoder(nn.Module):
                 "z": lk_z,
             },
             "y_hat": y_hat,
+            "y_symbols": y_centered_hat,
             "z_hat": z_hat,
         }
 

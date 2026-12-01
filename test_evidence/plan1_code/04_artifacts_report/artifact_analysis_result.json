@@ -1,0 +1,31 @@
+{
+  "command": [
+    "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+    "-m",
+    "src.analyze_artifacts",
+    "--data-dir",
+    "data/kodak",
+    "--mse-ckpt",
+    "test_evidence/outputs/runs/evidence_pilot_mse/checkpoints/best.pt",
+    "--mse-arch",
+    "scale_hyperprior",
+    "--msssim-ckpt",
+    "test_evidence/outputs/runs/evidence_pilot_msssim/checkpoints/best.pt",
+    "--msssim-arch",
+    "scale_hyperprior",
+    "--num-images",
+    "3",
+    "--patch-size",
+    "128",
+    "--top-k",
+    "3",
+    "--out-dir",
+    "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\artifacts_analysis"
+  ],
+  "return_code": 0,
+  "output_files": 7,
+  "png_files": 6,
+  "report_exists": true,
+  "duration_seconds": 6.795,
+  "passed": true
+}

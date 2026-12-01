@@ -1,0 +1,110 @@
+[
+  {
+    "command": [
+      "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+      "-m",
+      "src.eval_rd",
+      "--config",
+      "test_evidence/inputs/pilot_config.yaml",
+      "--checkpoint",
+      "test_evidence/outputs/runs/evidence_pilot_msssim/checkpoints/best.pt",
+      "--arch",
+      "scale_hyperprior",
+      "--loss_type",
+      "msssim",
+      "--lambda_val",
+      "0.01",
+      "--exp_name",
+      "evidence_pilot_msssim",
+      "--codec-mode",
+      "estimated",
+      "--data_dir",
+      "data/kodak",
+      "--out_csv",
+      "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\pilot_msssim_estimated.csv"
+    ],
+    "return_code": 0,
+    "rows": 24,
+    "expected_rows": 24,
+    "mode": "estimated",
+    "rate_sources": [
+      "estimated_entropy"
+    ],
+    "metrics_finite": true,
+    "rate_fields_valid": true,
+    "duration_seconds": 3.772,
+    "passed": true
+  },
+  {
+    "command": [
+      "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+      "-m",
+      "src.eval_rd",
+      "--config",
+      "test_evidence/inputs/pilot_config.yaml",
+      "--checkpoint",
+      "test_evidence/outputs/runs/evidence_pilot_mse/checkpoints/best.pt",
+      "--arch",
+      "scale_hyperprior",
+      "--loss_type",
+      "mse",
+      "--lambda_val",
+      "0.01",
+      "--exp_name",
+      "evidence_pilot_mse",
+      "--codec-mode",
+      "bitstream",
+      "--data_dir",
+      "data/kodak",
+      "--out_csv",
+      "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\pilot_mse_bitstream.csv"
+    ],
+    "return_code": 0,
+    "rows": 24,
+    "expected_rows": 24,
+    "mode": "bitstream",
+    "rate_sources": [
+      "actual_entropy_bitstream"
+    ],
+    "metrics_finite": true,
+    "rate_fields_valid": true,
+    "duration_seconds": 3.929,
+    "passed": true
+  },
+  {
+    "command": [
+      "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+      "-m",
+      "src.eval_rd",
+      "--config",
+      "test_evidence/inputs/pilot_config.yaml",
+      "--checkpoint",
+      "test_evidence/outputs/runs/evidence_pilot_msssim/checkpoints/best.pt",
+      "--arch",
+      "scale_hyperprior",
+      "--loss_type",
+      "msssim",
+      "--lambda_val",
+      "0.01",
+      "--exp_name",
+      "evidence_pilot_msssim",
+      "--codec-mode",
+      "bitstream",
+      "--data_dir",
+      "data/kodak",
+      "--out_csv",
+      "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\pilot_msssim_bitstream.csv"
+    ],
+    "return_code": 0,
+    "rows": 24,
+    "expected_rows": 24,
+    "mode": "bitstream",
+    "rate_sources": [
+      "actual_entropy_bitstream"
+    ],
+    "metrics_finite": true,
+    "rate_fields_valid": true,
+    "duration_seconds": 4.011,
+    "passed": true
+  }
+]

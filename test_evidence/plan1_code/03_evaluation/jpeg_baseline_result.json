@@ -1,0 +1,29 @@
+{
+  "command": [
+    "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+    "-m",
+    "src.eval_rd",
+    "--qualities",
+    "30",
+    "50",
+    "70",
+    "90",
+    "--data_dir",
+    "data/kodak",
+    "--out_csv",
+    "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\jpeg_baseline_q30_50_70_90.csv"
+  ],
+  "return_code": 0,
+  "rows": 96,
+  "rows_per_quality": {
+    "q30": 24,
+    "q50": 24,
+    "q70": 24,
+    "q90": 24
+  },
+  "expected_rows_per_quality": 24,
+  "metrics_finite": true,
+  "actual_rate_fields_valid": true,
+  "duration_seconds": 3.716,
+  "passed": true
+}

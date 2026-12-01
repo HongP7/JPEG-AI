@@ -1,0 +1,35 @@
+exp_name: evidence_pilot_mse
+
+data:
+  train_dir: data/train
+  kodak_dir: data/kodak
+  patch_size: 192
+  patches_per_image: 1
+  max_train_images: 10
+  val_fraction: 0.2
+
+model:
+  arch: scale_hyperprior
+  num_features: 8
+  latent_channels: 8
+  hyper_channels: 4
+
+loss:
+  type: mse
+  lmbda: 0.01
+
+train:
+  seed: 2026
+  batch_size: 1
+  grad_accum_steps: 2
+  epochs: 1
+  lr: 0.0001
+  grad_clip: 1.0
+  amp: false
+  num_workers: 0
+  run_dir: test_evidence/outputs/runs
+  exp_name: evidence_pilot_mse
+
+eval:
+  pad_multiple: 64
+  output_csv: test_evidence/outputs/summary_metrics.csv

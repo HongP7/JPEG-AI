@@ -1,0 +1,6 @@
+[kodim01t.jpg] estimated_bpp_mse=0.05606303371853299 | estimated_bpp_msssim=0.05606303371853299 | mean_err_mse=0.1786 | mean_err_msssim=0.1786
+  - kodim01t_top1_y22_x0.png: mean_err=0.1603, PSNR_MSE=14.00dB, PSNR_MSSSIM=14.00dB -> edge_blur_ringing (nhoe/rang cua bien)
+[kodim02t.jpg] estimated_bpp_mse=0.05606303371853299 | estimated_bpp_msssim=0.05606303371853299 | mean_err_mse=0.2586 | mean_err_msssim=0.2586
+  - kodim02t_top1_y22_x22.png: mean_err=0.2579, PSNR_MSE=10.91dB, PSNR_MSSSIM=10.91dB -> color_shift (sai lech mau sac)
+[kodim03t.jpg] estimated_bpp_mse=0.05606303371853299 | estimated_bpp_msssim=0.05606303371853299 | mean_err_mse=0.2099 | mean_err_msssim=0.2099
+  - kodim03t_top1_y22_x9.png: mean_err=0.2042, PSNR_MSE=12.52dB, PSNR_MSSSIM=12.52dB -> edge_blur_ringing (nhoe/rang cua bien)

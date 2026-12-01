@@ -1,5 +1,6 @@
-﻿from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+import random
+from pathlib import Path
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -22,6 +23,28 @@ def list_images(root_dir: str | Path) -> List[Path]:
     return sorted(files)
 
 
+def split_image_paths(
+    image_paths: Sequence[Path],
+    val_fraction: float,
+    seed: int,
+    max_images: Optional[int] = None,
+) -> Tuple[List[Path], List[Path]]:
+    paths = sorted(Path(path) for path in image_paths)
+    if max_images is not None and max_images > 0:
+        paths = paths[:max_images]
+    if len(paths) < 2:
+        raise ValueError("At least two training images are required for a train/validation split.")
+    if not 0.0 < val_fraction < 1.0:
+        raise ValueError("val_fraction must be between 0 and 1.")
+
+    shuffled = paths.copy()
+    random.Random(seed).shuffle(shuffled)
+    val_count = min(len(paths) - 1, max(1, round(len(paths) * val_fraction)))
+    val_paths = sorted(shuffled[:val_count])
+    train_paths = sorted(shuffled[val_count:])
+    return train_paths, val_paths
+
+
 def load_rgb_tensor(path: Path) -> torch.Tensor:
     with Image.open(path) as img:
         rgb = img.convert("RGB")
@@ -38,8 +61,9 @@ class TrainPatchDataset(Dataset):
         patches_per_image: int = 1,
         random_hflip: bool = True,
         transform: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
+        image_paths: Optional[Sequence[Path]] = None,
     ) -> None:
-        self.image_paths = list_images(root_dir)
+        self.image_paths = sorted(Path(path) for path in image_paths) if image_paths is not None else list_images(root_dir)
         if len(self.image_paths) == 0:
             raise FileNotFoundError(
                 f"Không tìm thấy file ảnh nào trong thư mục huấn luyện: '{root_dir}'"
@@ -59,7 +83,8 @@ class TrainPatchDataset(Dataset):
         pad_h = max(0, ps - h)
         pad_w = max(0, ps - w)
         if pad_h > 0 or pad_w > 0:
-            img = F.pad(img, (0, pad_w, 0, pad_h), mode="reflect")
+            mode = "reflect" if pad_h < h and pad_w < w else "replicate"
+            img = F.pad(img, (0, pad_w, 0, pad_h), mode=mode)
             _, h, w = img.shape
 
         top = 0 if h == ps else int(torch.randint(0, h - ps + 1, (1,)).item())
@@ -83,8 +108,12 @@ class TrainPatchDataset(Dataset):
 class EvalImageDataset(Dataset):
     """Dataset đánh giá (như Kodak): giữ nguyên kích thước gốc của từng ảnh."""
 
-    def __init__(self, root_dir: str | Path) -> None:
-        self.image_paths = list_images(root_dir)
+    def __init__(
+        self,
+        root_dir: str | Path,
+        image_paths: Optional[Sequence[Path]] = None,
+    ) -> None:
+        self.image_paths = sorted(Path(path) for path in image_paths) if image_paths is not None else list_images(root_dir)
         if len(self.image_paths) == 0:
             raise FileNotFoundError(
                 f"Không tìm thấy file ảnh nào trong thư mục đánh giá: '{root_dir}'"

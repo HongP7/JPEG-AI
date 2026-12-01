@@ -1,0 +1,18 @@
+{
+  "input_csvs": [
+    "test_evidence\\outputs\\rd_evaluation\\pilot_mse_estimated_verified.csv",
+    "test_evidence\\outputs\\rd_evaluation\\pilot_msssim_estimated.csv",
+    "test_evidence\\outputs\\rd_evaluation\\pilot_mse_bitstream.csv",
+    "test_evidence\\outputs\\rd_evaluation\\pilot_msssim_bitstream.csv",
+    "test_evidence\\outputs\\rd_evaluation\\jpeg_baseline_q30_50_70_90.csv"
+  ],
+  "combined_rows": 192,
+  "summary_groups": 8,
+  "expected_groups": 8,
+  "csv_exists": true,
+  "markdown_exists": true,
+  "artifact_report_included": true,
+  "return_code": 0,
+  "duration_seconds": 0.396,
+  "passed": true
+}

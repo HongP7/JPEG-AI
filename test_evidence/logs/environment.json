@@ -1,0 +1,9 @@
+{
+  "python": "3.11.18",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "cuda_available": true,
+  "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "constriction": "0.5.0"
+}

@@ -1,0 +1,26 @@
+{
+  "purpose": "Verify implementation quality and run a reproducible small LIC pilot; this is not a JPEG AI conformance test.",
+  "code_plan": {
+    "unit": "Dataset tensor/channel/range/patch, padding, quantization, likelihood, RD losses, architectures/checkpoints, bitstream round-trip.",
+    "integration": "One-epoch training with split/checkpoint/resume, codec and evaluation pipeline tests.",
+    "evaluation": "Full 24-image Kodak set; learned estimated entropy and actual experimental bitstream rates; JPEG baseline quality sweep.",
+    "artifacts": "Reconstruction/error visualization, generated CSV and aggregate report."
+  },
+  "project_plan": {
+    "training_source": "data/train",
+    "training_image_count": 150,
+    "held_out_test_source": "data/kodak",
+    "held_out_test_image_count": 24,
+    "kodak_used_for_training_or_validation": false,
+    "pilot_config": "test_evidence/inputs/pilot_config.yaml",
+    "pilot": "1 epoch each for MSE and MS-SSIM; 8 train images, 2 validation images, 192x192 patches, 8/8/4 channel widths.",
+    "jpeg_qualities": [
+      30,
+      50,
+      70,
+      90
+    ],
+    "rate_reporting": "Keep estimated_bpp distinct from actual_bpp; bitstream is project-specific and not JPEG AI."
+  },
+  "caveat": "One-epoch small-model results are smoke/pilot evidence only, not statistically meaningful or a claim of competitive compression."
+}

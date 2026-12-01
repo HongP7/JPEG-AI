@@ -1,0 +1,13 @@
+{
+  "command": [
+    "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+    "-m",
+    "src.train",
+    "--config",
+    "test_evidence/inputs/pilot_config.yaml"
+  ],
+  "return_code": 0,
+  "duration_seconds": 4.783,
+  "checkpoint_last_exists": true,
+  "checkpoint_best_exists": true
+}

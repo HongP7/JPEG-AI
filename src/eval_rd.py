@@ -8,10 +8,11 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 import torch.nn.functional as F
 import torchvision.transforms.functional as TF
-import yaml
 from PIL import Image
 from pytorch_msssim import ms_ssim, ssim
 
+from src.config import load_config
+from src.codec import HyperpriorCodec
 from src.datasets import EvalImageDataset
 
 
@@ -21,8 +22,12 @@ SUMMARY_COLUMNS = [
     "loss_type",
     "lambda_val",
     "bpp",
+    "rate_source",
+    "estimated_bpp",
+    "actual_bpp",
     "psnr",
     "ms_ssim",
+    "inference_ms",
     "enc_ms",
     "dec_ms",
 ]
@@ -32,11 +37,14 @@ def pad_to_multiple(x: torch.Tensor, multiple: int = 64) -> Tuple[torch.Tensor, 
     """Pad cạnh phải và cạnh dưới của tensor ảnh (B, C, H, W) về bội số của `multiple`."""
     if x.ndim != 4:
         raise ValueError(f"Expected 4D tensor (B, C, H, W), got shape {tuple(x.shape)}")
+    if multiple < 1:
+        raise ValueError(f"multiple must be positive, got {multiple}")
     _, _, h, w = x.shape
     pad_h = (multiple - (h % multiple)) % multiple
     pad_w = (multiple - (w % multiple)) % multiple
     if pad_h > 0 or pad_w > 0:
-        x = F.pad(x, (0, pad_w, 0, pad_h), mode="reflect")
+        mode = "reflect" if pad_h < h and pad_w < w else "replicate"
+        x = F.pad(x, (0, pad_w, 0, pad_h), mode=mode)
     return x, h, w
 
 
@@ -58,8 +66,12 @@ def compute_bpp_from_likelihoods(
     """
     if num_pixels <= 0:
         raise ValueError(f"num_pixels must be positive, got {num_pixels}")
+    if not likelihoods:
+        raise ValueError("likelihoods must not be empty.")
     total_bits = 0.0
     for lk in likelihoods.values():
+        if not torch.isfinite(lk).all():
+            raise ValueError("likelihood tensors must contain only finite values.")
         probs = torch.clamp(lk.detach().float(), min=eps, max=1.0)
         bits = -torch.log2(probs).sum()
         total_bits += float(bits.item())
@@ -114,19 +126,20 @@ def _jpeg_roundtrip_tensor(img_chw: torch.Tensor, quality: int) -> Tuple[torch.T
 
 
 def _load_config(config_path: Optional[str]) -> Dict[str, Any]:
-    if not config_path:
-        return {}
-    p = Path(config_path)
-    if not p.exists():
-        raise FileNotFoundError(f"Không tìm thấy file cấu hình: '{config_path}'")
-    with p.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
-    return data
+    return load_config(config_path) if config_path else {}
 
 
 def _append_summary_csv(rows: List[Dict[str, Any]], out_csv: Path) -> None:
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     file_exists = out_csv.exists() and out_csv.stat().st_size > 0
+    if file_exists:
+        with out_csv.open("r", newline="", encoding="utf-8") as existing_file:
+            existing_columns = next(csv.reader(existing_file), [])
+        if existing_columns != SUMMARY_COLUMNS:
+            raise ValueError(
+                f"Existing CSV schema in '{out_csv}' does not match this version. "
+                "Choose a new --out_csv path instead of mixing result formats."
+            )
     with out_csv.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=SUMMARY_COLUMNS)
         if not file_exists:
@@ -135,9 +148,13 @@ def _append_summary_csv(rows: List[Dict[str, Any]], out_csv: Path) -> None:
             writer.writerow({col: row.get(col, "") for col in SUMMARY_COLUMNS})
 
 
+def _format_console_path(path: str) -> str:
+    return path.encode("ascii", errors="backslashreplace").decode("ascii")
+
+
 def evaluate_dataset(
     data_dir: str = "data/kodak",
-    out_csv: str = "runs/summary_metrics.csv",
+    out_csv: str = "runs/summary_metrics_v2.csv",
     exp_name: Optional[str] = None,
     arch: str = "jpeg_baseline",
     loss_type: str = "jpeg_q75",
@@ -147,25 +164,62 @@ def evaluate_dataset(
     checkpoint: Optional[str] = None,
     config_path: Optional[str] = None,
     multiple: int = 64,
+    codec_mode: str = "estimated",
 ) -> List[Dict[str, Any]]:
+    if codec_mode not in {"estimated", "bitstream"}:
+        raise ValueError(f"Unsupported codec_mode '{codec_mode}'.")
+    if codec_mode == "bitstream" and checkpoint is None:
+        raise ValueError("codec_mode='bitstream' requires a learned model checkpoint.")
     cfg = _load_config(config_path)
+    checkpoint_payload: Optional[Dict[str, Any]] = None
+    checkpoint_config: Dict[str, Any] = {}
+    if checkpoint is not None:
+        ckpt_path = Path(checkpoint)
+        if not ckpt_path.is_file():
+            raise FileNotFoundError(f"Không tìm thấy checkpoint: '{checkpoint}'")
+        loaded = torch.load(ckpt_path, map_location="cpu")
+        if not isinstance(loaded, dict):
+            raise ValueError("Checkpoint must contain a state dictionary and optional config.")
+        checkpoint_payload = loaded
+        checkpoint_config = loaded.get("config", {})
+        if not isinstance(checkpoint_config, dict):
+            checkpoint_config = {}
 
-    resolved_arch = arch if arch != "jpeg_baseline" else str(cfg.get("arch", "jpeg_baseline"))
-    resolved_loss = loss_type if loss_type != "jpeg_q75" else str(
-        cfg.get("loss", {}).get("type", f"jpeg_q{quality}") if isinstance(cfg.get("loss"), dict) else f"jpeg_q{quality}"
+    if checkpoint is None:
+        resolved_arch = "jpeg_baseline"
+        resolved_loss = f"jpeg_q{quality}"
+        resolved_lambda = f"q{quality}"
+    else:
+        checkpoint_model_config = checkpoint_config.get("model", checkpoint_config)
+        if not isinstance(checkpoint_model_config, dict):
+            checkpoint_model_config = {}
+        resolved_arch = arch if arch != "jpeg_baseline" else str(
+            cfg.get("model", {}).get(
+                "arch",
+                checkpoint_model_config.get("arch", "scale_hyperprior"),
+            )
+        )
+        resolved_loss = loss_type if loss_type != "jpeg_q75" else str(
+            cfg.get("loss", {}).get(
+                "type",
+                checkpoint_config.get("loss_type", "mse"),
+            )
+        )
+        resolved_lambda = lambda_val if lambda_val != "q75" else str(
+            cfg.get("loss", {}).get(
+                "lmbda",
+                checkpoint_config.get("lmbda", 0.01),
+            )
+        )
+    resolved_exp_name = exp_name or str(
+        cfg.get("train", {}).get("exp_name")
+        or cfg.get("exp_name", f"{resolved_arch}_{resolved_loss}_{resolved_lambda}")
     )
-    resolved_lambda = lambda_val if lambda_val != "q75" else str(
-        cfg.get("loss", {}).get("lmbda", f"q{quality}") if isinstance(cfg.get("loss"), dict) else f"q{quality}"
-    )
-    resolved_exp_name = exp_name or str(cfg.get("exp_name", f"{resolved_arch}_{resolved_loss}_{resolved_lambda}"))
 
     dataset = EvalImageDataset(data_dir)
     rows: List[Dict[str, Any]] = []
 
     if checkpoint:
-        ckpt_path = Path(checkpoint)
-        if not ckpt_path.exists():
-            raise FileNotFoundError(f"Không tìm thấy checkpoint: '{checkpoint}'")
         try:
             from src.models import build_model
         except ImportError as exc:
@@ -175,18 +229,18 @@ def evaluate_dataset(
             ) from exc
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        ckpt = torch.load(ckpt_path, map_location=device)
-        ckpt_cfg = ckpt.get('config', {}) if isinstance(ckpt, dict) else {}
-        model_cfg = {**ckpt_cfg, **cfg} if isinstance(cfg, dict) else dict(ckpt_cfg)
+        ckpt = checkpoint_payload
+        ckpt_cfg = checkpoint_config
+        model_cfg = {**ckpt_cfg, **cfg} if cfg else dict(ckpt_cfg)
         model_cfg['arch'] = resolved_arch
         model = build_model(model_cfg).to(device)
-        ckpt = torch.load(ckpt_path, map_location=device)
         if isinstance(ckpt, dict):
             state = ckpt.get("model_state", ckpt.get("model_state_dict", ckpt.get("state_dict", ckpt)))
         else:
             state = ckpt
         model.load_state_dict(state)
         model.eval()
+        codec = HyperpriorCodec(model, pad_multiple=multiple) if codec_mode == "bitstream" else None
 
         with torch.no_grad():
             for idx in range(len(dataset)):
@@ -194,16 +248,41 @@ def evaluate_dataset(
                 x = img.unsqueeze(0).to(device)
                 x_pad, h_pad, w_pad = pad_to_multiple(x, multiple=multiple)
 
-                if device.type == "cuda":
-                    torch.cuda.synchronize()
-                t0 = time.perf_counter()
-                out = model(x_pad)
-                if device.type == "cuda":
-                    torch.cuda.synchronize()
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                if codec is None:
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    t0 = time.perf_counter()
+                    out = model(x_pad)
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                    x_hat = unpad(out["x_hat"], h_pad, w_pad)
+                    estimated_bpp = compute_bpp_from_likelihoods(
+                        out["likelihoods"], num_pixels=orig_h * orig_w
+                    )
+                    actual_bpp = ""
+                    primary_bpp = estimated_bpp
+                    rate_source = "estimated_entropy"
+                    enc_ms = ""
+                    dec_ms = ""
+                else:
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    t0 = time.perf_counter()
+                    bitstream, estimated_bpp = codec.encode_with_estimated_bpp(x)
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    enc_ms = (time.perf_counter() - t0) * 1000.0
+                    t1 = time.perf_counter()
+                    x_hat = codec.decode(bitstream)
+                    if device.type == "cuda":
+                        torch.cuda.synchronize()
+                    dec_ms = (time.perf_counter() - t1) * 1000.0
+                    actual_bpp = len(bitstream) * 8.0 / float(orig_h * orig_w)
+                    primary_bpp = actual_bpp
+                    rate_source = "actual_entropy_bitstream"
+                    elapsed_ms = ""
 
-                x_hat = unpad(out["x_hat"], h_pad, w_pad)
-                bpp = compute_bpp_from_likelihoods(out["likelihoods"], num_pixels=orig_h * orig_w)
                 psnr_val = compute_psnr(x, x_hat, max_val=1.0)
                 msssim_val = compute_ms_ssim(x, x_hat, data_range=1.0)
 
@@ -212,11 +291,15 @@ def evaluate_dataset(
                     "arch": resolved_arch,
                     "loss_type": resolved_loss,
                     "lambda_val": resolved_lambda,
-                    "bpp": round(bpp, 6),
+                    "bpp": round(primary_bpp, 6),
+                    "rate_source": rate_source,
+                    "estimated_bpp": round(estimated_bpp, 6),
+                    "actual_bpp": round(actual_bpp, 6) if actual_bpp != "" else "",
                     "psnr": round(psnr_val, 4),
                     "ms_ssim": round(msssim_val, 6),
-                    "enc_ms": round(elapsed_ms, 3),
-                    "dec_ms": 0.0,
+                    "inference_ms": round(elapsed_ms, 3) if elapsed_ms != "" else "",
+                    "enc_ms": round(enc_ms, 3) if enc_ms != "" else "",
+                    "dec_ms": round(dec_ms, 3) if dec_ms != "" else "",
                 })
     else:
         if baseline.lower() != "jpeg":
@@ -234,8 +317,12 @@ def evaluate_dataset(
                 "loss_type": f"jpeg_q{quality}",
                 "lambda_val": f"q{quality}",
                 "bpp": round(bpp, 6),
+                "rate_source": "actual_jpeg_bytes",
+                "estimated_bpp": "",
+                "actual_bpp": round(bpp, 6),
                 "psnr": round(psnr_val, 4),
                 "ms_ssim": round(msssim_val, 6),
+                "inference_ms": "",
                 "enc_ms": round(enc_ms, 3),
                 "dec_ms": round(dec_ms, 3),
             })
@@ -245,38 +332,64 @@ def evaluate_dataset(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Đánh giá Rate-Distortion trên tập ảnh Kodak.")
-    parser.add_argument("--config", type=str, default=None, help="Đường dẫn file cấu hình YAML (tùy chọn).")
-    parser.add_argument("--checkpoint", type=str, default=None, help="Đường dẫn file checkpoint mô hình (.pt).")
-    parser.add_argument("--arch", type=str, default="jpeg_baseline", help="Tên kiến trúc mô hình.")
-    parser.add_argument("--loss_type", type=str, default="jpeg_q75", help="Loại hàm loss hoặc mốc baseline.")
-    parser.add_argument("--lambda_val", type=str, default="q75", help="Giá trị lambda hoặc mốc chất lượng.")
-    parser.add_argument("--exp_name", type=str, default=None, help="Tên thí nghiệm ghi vào CSV.")
-    parser.add_argument("--baseline", type=str, default="jpeg", choices=["jpeg"], help="Baseline khi không dùng --checkpoint.")
-    parser.add_argument("--quality", type=int, default=75, help="Chất lượng JPEG (1-95) khi dùng --baseline jpeg.")
-    parser.add_argument("--data_dir", type=str, default="data/kodak", help="Thư mục ảnh đánh giá.")
-    parser.add_argument("--out_csv", type=str, default="runs/summary_metrics.csv", help="File CSV tổng hợp kết quả.")
-    parser.add_argument("--multiple", type=int, default=64, help="Bội số padding.")
+    parser = argparse.ArgumentParser(description="Evaluate Rate-Distortion metrics on an image dataset.")
+    parser.add_argument("--config", type=str, default=None, help="Optional YAML configuration file.")
+    parser.add_argument("--checkpoint", type=str, default=None, help="Learned model checkpoint (.pt).")
+    parser.add_argument(
+        "--codec-mode",
+        choices=["estimated", "bitstream"],
+        default="estimated",
+        help="Estimate entropy rate or encode/decode an actual entropy-coded bitstream.",
+    )
+    parser.add_argument("--arch", type=str, default="jpeg_baseline", help="Model architecture.")
+    parser.add_argument("--loss_type", type=str, default="jpeg_q75", help="Loss label or baseline label.")
+    parser.add_argument("--lambda_val", type=str, default="q75", help="Lambda value or JPEG quality label.")
+    parser.add_argument("--exp_name", type=str, default=None, help="Experiment name stored in the CSV.")
+    parser.add_argument("--baseline", type=str, default="jpeg", choices=["jpeg"], help="Baseline used without --checkpoint.")
+    parser.add_argument("--quality", type=int, default=75, help="JPEG quality (1-95) for the baseline.")
+    parser.add_argument(
+        "--qualities",
+        type=int,
+        nargs="+",
+        default=None,
+        help="Evaluate a JPEG quality sweep, e.g. --qualities 30 50 70 85.",
+    )
+    parser.add_argument("--data_dir", type=str, default="data/kodak", help="Evaluation image directory.")
+    parser.add_argument("--out_csv", type=str, default="runs/summary_metrics_v2.csv", help="Output summary CSV.")
+    parser.add_argument("--multiple", type=int, default=64, help="Image padding multiple.")
     args = parser.parse_args()
 
-    rows = evaluate_dataset(
-        data_dir=args.data_dir,
-        out_csv=args.out_csv,
-        exp_name=args.exp_name,
-        arch=args.arch,
-        loss_type=args.loss_type,
-        lambda_val=args.lambda_val,
-        baseline=args.baseline,
-        quality=args.quality,
-        checkpoint=args.checkpoint,
-        config_path=args.config,
-        multiple=args.multiple,
-    )
+    qualities = args.qualities or [args.quality]
+    if any(quality < 1 or quality > 95 for quality in qualities):
+        parser.error("JPEG quality values must be between 1 and 95.")
+    if args.checkpoint and args.qualities:
+        parser.error("--qualities is only valid for the JPEG baseline.")
+    if args.codec_mode == "bitstream" and not args.checkpoint:
+        parser.error("--codec-mode bitstream requires --checkpoint.")
+    rows = []
+    for quality in qualities:
+        rows.extend(
+            evaluate_dataset(
+                data_dir=args.data_dir,
+                out_csv=args.out_csv,
+                exp_name=args.exp_name,
+                arch=args.arch,
+                loss_type=args.loss_type,
+                lambda_val=args.lambda_val,
+                baseline=args.baseline,
+                quality=quality,
+                checkpoint=args.checkpoint,
+                config_path=args.config,
+                multiple=args.multiple,
+                codec_mode=args.codec_mode,
+            )
+        )
     mean_bpp = sum(r["bpp"] for r in rows) / max(1, len(rows))
     mean_psnr = sum(r["psnr"] for r in rows) / max(1, len(rows))
     mean_msssim = sum(r["ms_ssim"] for r in rows) / max(1, len(rows))
+    display_path = _format_console_path(str(args.out_csv))
     print(
-        f"OK - Evaluated {len(rows)} images -> {args.out_csv} | "
+        f"OK - Evaluated {len(rows)} images -> {display_path} | "
         f"Mean bpp={mean_bpp:.4f}, PSNR={mean_psnr:.2f} dB, MS-SSIM={mean_msssim:.4f}"
     )
 

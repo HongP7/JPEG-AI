@@ -1,0 +1,4 @@
+﻿torch= 2.6.0+cu124
+cuda= True
+device= NVIDIA GeForce RTX 3050 Ti Laptop GPU
+constriction= 0.5.0

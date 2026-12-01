@@ -1,5 +1,4 @@
 import argparse
-import ast
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -10,6 +9,7 @@ import torch
 import torch.nn.functional as F
 
 from src.datasets import EvalImageDataset
+from src.eval_rd import compute_bpp_from_likelihoods
 from src.models import build_model
 
 
@@ -61,7 +61,13 @@ def run_model_on_image(
     if isinstance(out, dict):
         x_hat = out.get("x_hat", out.get("recon", out.get("reconstructed")))
         bpp_val = out.get("bpp", None)
-        if bpp_val is not None and torch.is_tensor(bpp_val):
+        if isinstance(out.get("likelihoods"), dict):
+            _, _, original_h, original_w = x.shape
+            bpp_out = compute_bpp_from_likelihoods(
+                out["likelihoods"],
+                num_pixels=original_h * original_w,
+            )
+        elif bpp_val is not None and torch.is_tensor(bpp_val):
             bpp_out: Optional[float] = float(bpp_val.mean().item())
         elif isinstance(bpp_val, (int, float)):
             bpp_out = float(bpp_val)
@@ -144,6 +150,12 @@ def select_top_k_patches(
     patch_size: int,
     top_k: int,
 ) -> List[Tuple[int, int, float]]:
+    if patch_size < 1:
+        raise ValueError("patch_size must be positive.")
+    if top_k < 1:
+        raise ValueError("top_k must be positive.")
+    if err_map.ndim != 2 or err_map.size == 0:
+        raise ValueError("err_map must be a non-empty 2D array.")
     h, w = err_map.shape
     ps = min(patch_size, h, w)
     t = torch.from_numpy(err_map).float().unsqueeze(0).unsqueeze(0)
@@ -159,7 +171,7 @@ def select_top_k_patches(
         score = float(pooled[y0, x0])
         overlaps = False
         for sy, sx, _ in selected:
-            if abs(y0 - sy) < ps // 2 and abs(x0 - sx) < ps // 2:
+            if not (y0 >= sy + ps or sy >= y0 + ps or x0 >= sx + ps or sx >= x0 + ps):
                 overlaps = True
                 break
         if not overlaps:
@@ -278,14 +290,18 @@ def main() -> None:
     parser.add_argument("--multiple", type=int, default=64)
     parser.add_argument("--out-dir", type=str, default="runs/artifacts_analysis")
     args = parser.parse_args()
+    if args.patch_size < 1 or args.top_k < 1:
+        parser.error("--patch-size and --top-k must be positive.")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     mse_ckpt_path = Path(args.mse_ckpt)
     msssim_ckpt_path = Path(args.msssim_ckpt)
-    assert mse_ckpt_path.exists(), f"Missing MSE checkpoint: {mse_ckpt_path}"
-    assert msssim_ckpt_path.exists(), f"Missing MS-SSIM checkpoint: {msssim_ckpt_path}"
+    if not mse_ckpt_path.is_file():
+        raise FileNotFoundError(f"Missing MSE checkpoint: {mse_ckpt_path}")
+    if not msssim_ckpt_path.is_file():
+        raise FileNotFoundError(f"Missing MS-SSIM checkpoint: {msssim_ckpt_path}")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     dataset = EvalImageDataset(args.data_dir)
@@ -302,7 +318,8 @@ def main() -> None:
             if len(indices) >= args.num_images:
                 break
 
-    assert indices, "No matching evaluation images found."
+    if not indices:
+        raise FileNotFoundError("No matching evaluation images found.")
 
     report_lines: List[str] = []
     for idx in indices:
@@ -341,7 +358,10 @@ def main() -> None:
             msssim_label=args.msssim_label,
         )
 
-        header = f"[{fname}] bpp_mse={bpp_m} | bpp_msssim={bpp_s} | mean_err_mse={err_mse.mean():.4f} | mean_err_msssim={err_msssim.mean():.4f}"
+        header = (
+            f"[{fname}] estimated_bpp_mse={bpp_m} | estimated_bpp_msssim={bpp_s} | "
+            f"mean_err_mse={err_mse.mean():.4f} | mean_err_msssim={err_msssim.mean():.4f}"
+        )
         print(header)
         report_lines.append(header)
         for pn in patch_notes:

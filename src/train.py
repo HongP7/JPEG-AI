@@ -1,6 +1,8 @@
 ﻿import argparse
 import csv
+import json
 import math
+import os
 import random
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -8,10 +10,10 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import torch
 import torch.nn as nn
-import yaml
 from torch.utils.data import DataLoader
 
-from src.datasets import EvalImageDataset, TrainPatchDataset
+from src.config import load_config, normalize_config, save_run_metadata
+from src.datasets import EvalImageDataset, TrainPatchDataset, list_images, split_image_paths
 from src.eval_rd import compute_bpp_from_likelihoods, compute_psnr, pad_to_multiple
 from src.losses import RateDistortionLoss
 from src.models import build_model
@@ -25,17 +27,6 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
-def load_config(config_path: Optional[str]) -> Dict[str, Any]:
-    if not config_path:
-        return {}
-    path = Path(config_path)
-    if not path.exists():
-        raise FileNotFoundError(f"Config file not found: {config_path}")
-    with path.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
-    return data
-
-
 def _cfg_get(cfg: Dict[str, Any], section: str, key: str, default: Any) -> Any:
     if isinstance(cfg.get(section), dict) and key in cfg[section]:
         return cfg[section][key]
@@ -47,22 +38,15 @@ def _cfg_get(cfg: Dict[str, Any], section: str, key: str, default: Any) -> Any:
 def build_train_dataset(
     train_dir: str,
     patch_size: int,
-    max_train_images: Optional[int],
     patches_per_image: int,
+    image_paths: Optional[List[Path]] = None,
 ) -> TrainPatchDataset:
     dataset = TrainPatchDataset(
         root_dir=train_dir,
         patch_size=patch_size,
         patches_per_image=patches_per_image,
+        image_paths=image_paths,
     )
-    if max_train_images is not None and int(max_train_images) > 0:
-        limit = int(max_train_images)
-        for attr in ("image_paths", "images", "files", "samples", "img_paths", "paths"):
-            if hasattr(dataset, attr) and isinstance(getattr(dataset, attr), list):
-                seq = getattr(dataset, attr)
-                if len(seq) > limit:
-                    setattr(dataset, attr, seq[:limit])
-                break
     return dataset
 
 
@@ -93,7 +77,7 @@ def _to_float(val: Any) -> float:
 
 
 @torch.no_grad()
-def evaluate_kodak(
+def evaluate_validation(
     model: nn.Module,
     eval_loader: DataLoader,
     device: torch.device,
@@ -143,7 +127,18 @@ def append_log_row(csv_path: Path, row: Dict[str, Any]) -> None:
         writer.writerow(row)
 
 
+def save_checkpoint(path: Path, payload: Dict[str, Any]) -> None:
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    try:
+        torch.save(payload, temporary_path)
+        os.replace(temporary_path, path)
+    finally:
+        if temporary_path.exists():
+            temporary_path.unlink()
+
+
 def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -> Path:
+    cfg = normalize_config(cfg)
     cli_overrides = cli_overrides or {}
 
     def pick(section: str, key: str, default: Any) -> Any:
@@ -171,7 +166,7 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
     num_workers = int(pick("train", "num_workers", 0))
     resume_arg = pick("train", "resume", None)
 
-    loss_type = str(pick("loss", "loss_type", "mse"))
+    loss_type = str(cli_overrides.get("loss_type") or pick("loss", "type", "mse"))
     lmbda = float(pick("loss", "lmbda", 0.01))
 
     arch = str(pick("model", "arch", "scale_hyperprior"))
@@ -179,17 +174,65 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
     latent_ch = int(pick("model", "latent_channels", 64))
     hyper_ch = int(pick("model", "hyper_channels", 48))
 
-    exp_name = str(pick("train", "exp_name", pick("train", "run_name", f"{arch}_{loss_type}_lam{lmbda}")))
+    exp_name = str(
+        pick(
+            "train",
+            "exp_name",
+            None,
+        )
+        or pick("train", "run_name", cfg.get("exp_name", f"{arch}_{loss_type}_lam{lmbda}"))
+    )
     run_dir = Path(str(pick("train", "run_dir", "runs"))) / exp_name
     ckpt_dir = run_dir / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     log_csv = run_dir / "train_log.csv"
+    resolved_config = normalize_config(cfg)
+    resolved_config["data"].update(
+        {
+            "train_dir": train_dir,
+            "patch_size": patch_size,
+            "patches_per_image": patches_per_image,
+            "max_train_images": max_train_images,
+            "val_fraction": float(pick("data", "val_fraction", 0.2)),
+        }
+    )
+    resolved_config["train"].update(
+        {
+            "seed": seed,
+            "batch_size": batch_size,
+            "grad_accum_steps": grad_accum_steps,
+            "epochs": epochs,
+            "lr": lr,
+            "grad_clip": grad_clip,
+            "amp": use_amp,
+            "num_workers": num_workers,
+            "run_dir": str(run_dir.parent),
+            "exp_name": exp_name,
+        }
+    )
+    resolved_config["exp_name"] = exp_name
+    resolved_config["loss"].update({"type": loss_type, "lmbda": lmbda})
+    resolved_config["model"].update(
+        {
+            "arch": arch,
+            "num_features": num_features,
+            "latent_channels": latent_ch,
+            "hyper_channels": hyper_ch,
+        }
+    )
+    save_run_metadata(resolved_config, run_dir)
 
+    train_paths, val_paths = split_image_paths(
+        list_images(train_dir),
+        val_fraction=float(pick("data", "val_fraction", 0.2)),
+        seed=seed,
+        max_images=int(max_train_images) if max_train_images is not None else None,
+    )
     train_dataset = build_train_dataset(
         train_dir=train_dir,
         patch_size=patch_size,
-        max_train_images=int(max_train_images) if max_train_images is not None else None,
         patches_per_image=patches_per_image,
+        image_paths=train_paths,
     )
     train_loader = DataLoader(
         train_dataset,
@@ -198,18 +241,27 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
         num_workers=num_workers,
         pin_memory=(device.type == "cuda"),
         drop_last=False,
+        generator=torch.Generator().manual_seed(seed),
     )
 
-    eval_loader: Optional[DataLoader] = None
-    if Path(kodak_dir).exists():
-        eval_dataset = EvalImageDataset(root_dir=kodak_dir)
-        if len(eval_dataset) > 0:
-            eval_loader = DataLoader(
-                eval_dataset,
-                batch_size=1,
-                shuffle=False,
-                num_workers=0,
-            )
+    validation_dataset = EvalImageDataset(root_dir=train_dir, image_paths=val_paths)
+    eval_loader = DataLoader(
+        validation_dataset,
+        batch_size=1,
+        shuffle=False,
+        num_workers=0,
+    )
+    with (run_dir / "data_split.json").open("w", encoding="utf-8") as file:
+        json.dump(
+            {
+                "seed": seed,
+                "train_images": [path.relative_to(train_dir).as_posix() for path in train_paths],
+                "validation_images": [path.relative_to(train_dir).as_posix() for path in val_paths],
+                "kodak_is_training_validation": False,
+            },
+            file,
+            indent=2,
+        )
 
     model = build_model(
         {
@@ -280,7 +332,12 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
                 out = model(x)
                 loss_dict = criterion(x, out["x_hat"], out["likelihoods"])
                 raw_loss = loss_dict["loss"]
-                scaled_loss = raw_loss / float(grad_accum_steps)
+                accumulation_start = (batch_idx // grad_accum_steps) * grad_accum_steps
+                accumulation_size = min(
+                    grad_accum_steps,
+                    len(train_loader) - accumulation_start,
+                )
+                scaled_loss = raw_loss / float(accumulation_size)
 
             if not torch.isfinite(raw_loss).item():
                 raise RuntimeError(f"Non-finite training loss at epoch={epoch}, batch={batch_idx}")
@@ -308,10 +365,11 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
         avg_bpp = running_bpp / max(1, step_count)
         avg_dist = running_dist / max(1, step_count)
 
-        val_metrics = (
-            evaluate_kodak(model, eval_loader, device=device, pad_multiple=64)
-            if eval_loader is not None
-            else {"val_bpp": math.nan, "val_psnr": math.nan}
+        val_metrics = evaluate_validation(
+            model,
+            eval_loader,
+            device=device,
+            pad_multiple=int(pick("eval", "pad_multiple", 64)),
         )
 
         if math.isfinite(val_metrics["val_psnr"]) and val_metrics["val_psnr"] > best_val_psnr:
@@ -336,23 +394,13 @@ def train(cfg: Dict[str, Any], cli_overrides: Optional[Dict[str, Any]] = None) -
             "model_state": model.state_dict(),
             "optimizer_state": optimizer.state_dict(),
             "scaler_state": scaler.state_dict() if use_amp else None,
-            "config": {
-                "arch": arch,
-                "num_features": num_features,
-                "latent_channels": latent_ch,
-                "hyper_channels": hyper_ch,
-                "loss_type": loss_type,
-                "lmbda": lmbda,
-                "patch_size": patch_size,
-                "batch_size": batch_size,
-                "grad_accum_steps": grad_accum_steps,
-            },
+                "config": resolved_config,
             "metrics": row,
         }
-        torch.save(ckpt_payload, ckpt_dir / "last.pt")
+        save_checkpoint(ckpt_dir / "last.pt", ckpt_payload)
 
         if math.isfinite(val_metrics["val_psnr"]) and val_metrics["val_psnr"] >= best_val_psnr:
-            torch.save(ckpt_payload, ckpt_dir / "best.pt")
+            save_checkpoint(ckpt_dir / "best.pt", ckpt_payload)
 
         print(
             f"Epoch [{epoch}/{epochs}] | loss={avg_loss:.5f} "

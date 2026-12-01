@@ -1,0 +1,34 @@
+{
+  "command": [
+    "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+    "-m",
+    "src.eval_rd",
+    "--config",
+    "test_evidence/inputs/pilot_config.yaml",
+    "--checkpoint",
+    "test_evidence/outputs/runs/evidence_pilot_mse/checkpoints/best.pt",
+    "--arch",
+    "scale_hyperprior",
+    "--loss_type",
+    "mse",
+    "--lambda_val",
+    "0.01",
+    "--exp_name",
+    "evidence_pilot_mse",
+    "--codec-mode",
+    "estimated",
+    "--data_dir",
+    "data/kodak",
+    "--out_csv",
+    "C:\\Users\\phucp\\OneDrive\\Ta\u0300i li\u00ea\u0323u\\GitHub\\JPEG-AI\\test_evidence\\outputs\\rd_evaluation\\pilot_mse_estimated.csv"
+  ],
+  "return_code": 1,
+  "rows": 24,
+  "expected_rows": 24,
+  "rate_sources": [
+    "estimated_entropy"
+  ],
+  "metrics_finite": true,
+  "duration_seconds": 3.774,
+  "passed": false
+}

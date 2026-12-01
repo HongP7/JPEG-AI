@@ -1,0 +1,21 @@
+test_one_epoch_uses_validation_split_and_saves_resumable_checkpoint (test_training.TrainingIntegrationTests.test_one_epoch_uses_validation_split_and_saves_resumable_checkpoint) ... Epoch [1/1] | loss=0.01975 (bpp=0.0187, dist=0.10874) | val_bpp=0.016947 | val_psnr=7.5201 | best=7.5201
+[RESUME] Loaded 'C:\Users\phucp\AppData\Local\Temp\tmptxf31vls\runs\smoke\checkpoints\last.pt' | start_epoch=2 | global_step=1 | best_val_psnr=7.5201
+Epoch [2/2] | loss=0.01974 (bpp=0.0187, dist=0.10870) | val_bpp=0.016944 | val_psnr=7.5213 | best=7.5213
+ok
+test_each_architecture_supports_bitstream_round_trip (test_codec.HyperpriorCodecTests.test_each_architecture_supports_bitstream_round_trip) ... ok
+test_entropy_coded_round_trip_preserves_reconstruction (test_codec.HyperpriorCodecTests.test_entropy_coded_round_trip_preserves_reconstruction) ... ok
+test_out_of_range_input_is_rejected (test_codec.HyperpriorCodecTests.test_out_of_range_input_is_rejected) ... ok
+test_truncated_bitstream_is_rejected (test_codec.HyperpriorCodecTests.test_truncated_bitstream_is_rejected) ... ok
+test_wrong_checkpoint_is_rejected (test_codec.HyperpriorCodecTests.test_wrong_checkpoint_is_rejected) ... ok
+test_architecture_is_inferred_from_checkpoint_when_omitted (test_evaluation.EvaluationTests.test_architecture_is_inferred_from_checkpoint_when_omitted) ... ok
+test_bitstream_mode_reports_actual_and_estimated_bpp (test_evaluation.EvaluationTests.test_bitstream_mode_reports_actual_and_estimated_bpp) ... ok
+test_jpeg_baseline_records_actual_rate_and_quality_label (test_evaluation.EvaluationTests.test_jpeg_baseline_records_actual_rate_and_quality_label) ... ok
+test_learned_model_labels_likelihood_rate_as_estimated (test_evaluation.EvaluationTests.test_learned_model_labels_likelihood_rate_as_estimated) ... ok
+test_mismatched_existing_csv_schema_is_rejected (test_evaluation.EvaluationTests.test_mismatched_existing_csv_schema_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.757s
+
+OK
+
+SUMMARY {"duration_seconds": 0.763, "errors": 0, "failures": 0, "passed": true, "patterns": ["test_training.py", "test_codec.py", "test_evaluation.py"], "skipped": 0, "tests_run": 11}

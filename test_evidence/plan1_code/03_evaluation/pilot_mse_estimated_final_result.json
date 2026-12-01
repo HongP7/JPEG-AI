@@ -1,0 +1,9 @@
+{
+  "return_code": 0,
+  "rows": 24,
+  "rate_source": [
+    "estimated_entropy"
+  ],
+  "stdout_encoding_override": false,
+  "passed": true
+}

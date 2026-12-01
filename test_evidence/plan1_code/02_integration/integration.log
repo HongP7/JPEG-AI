@@ -1,0 +1,43 @@
+test_training (unittest.loader._FailedTest.test_training) ... ERROR
+test_codec (unittest.loader._FailedTest.test_codec) ... ERROR
+test_evaluation (unittest.loader._FailedTest.test_evaluation) ... ERROR
+
+======================================================================
+ERROR: test_training (unittest.loader._FailedTest.test_training)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_training
+Traceback (most recent call last):
+  File "C:\Users\phucp\anaconda3\envs\jpeg-ai\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_training'
+
+
+======================================================================
+ERROR: test_codec (unittest.loader._FailedTest.test_codec)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_codec
+Traceback (most recent call last):
+  File "C:\Users\phucp\anaconda3\envs\jpeg-ai\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_codec'
+
+
+======================================================================
+ERROR: test_evaluation (unittest.loader._FailedTest.test_evaluation)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_evaluation
+Traceback (most recent call last):
+  File "C:\Users\phucp\anaconda3\envs\jpeg-ai\Lib\unittest\loader.py", line 162, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_evaluation'
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+FAILED (errors=3)
+
+SUMMARY {"duration_seconds": 0.002, "errors": 3, "failures": 0, "modules": ["test_training", "test_codec", "test_evaluation"], "passed": false, "skipped": 0, "tests_run": 3}

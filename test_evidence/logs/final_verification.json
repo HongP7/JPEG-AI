@@ -1,0 +1,16 @@
+{
+  "unit_tests_passed": 38,
+  "integration_tests_passed": 12,
+  "evaluation_rows": {
+    "pilot_mse_estimated_final.csv": 24,
+    "pilot_msssim_estimated.csv": 24,
+    "pilot_mse_bitstream.csv": 24,
+    "pilot_msssim_bitstream.csv": 24,
+    "jpeg_baseline_q30_50_70_90.csv": 96
+  },
+  "kodak_manifest_images": 24,
+  "artifact_pngs_valid": 6,
+  "synthesis_groups": 8,
+  "checkpoint_pairs": 2,
+  "passed": true
+}

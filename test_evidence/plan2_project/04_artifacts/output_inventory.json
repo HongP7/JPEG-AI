@@ -1,0 +1,77 @@
+{
+  "input_files": [
+    {
+      "path": "test_evidence/inputs/kodak_test_manifest.json",
+      "bytes": 4253
+    },
+    {
+      "path": "test_evidence/inputs/kodim01t.jpg",
+      "bytes": 5720
+    },
+    {
+      "path": "test_evidence/inputs/pilot_config.yaml",
+      "bytes": 610
+    }
+  ],
+  "output_images": [
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim01t_grid_origin_mse_msssim_err.png",
+      "width": 2700,
+      "height": 690,
+      "bytes": 159136
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim01t_top1_y22_x0.png",
+      "width": 2250,
+      "height": 570,
+      "bytes": 137893
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim02t_grid_origin_mse_msssim_err.png",
+      "width": 2700,
+      "height": 690,
+      "bytes": 135181
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim02t_top1_y22_x22.png",
+      "width": 2250,
+      "height": 570,
+      "bytes": 116400
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim03t_grid_origin_mse_msssim_err.png",
+      "width": 2700,
+      "height": 690,
+      "bytes": 145042
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/artifacts_analysis/kodim03t_top1_y22_x9.png",
+      "width": 2250,
+      "height": 570,
+      "bytes": 126679
+    }
+  ],
+  "output_file_count": 29,
+  "learned_evaluation_csvs": [
+    {
+      "path": "test_evidence/outputs/rd_evaluation/pilot_mse_estimated_final.csv",
+      "rows": 24
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/pilot_msssim_estimated.csv",
+      "rows": 24
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/pilot_mse_bitstream.csv",
+      "rows": 24
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/pilot_msssim_bitstream.csv",
+      "rows": 24
+    },
+    {
+      "path": "test_evidence/outputs/rd_evaluation/jpeg_baseline_q30_50_70_90.csv",
+      "rows": 96
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "filename": "kodim01t.jpg",
+    "relative_source": "data/kodak/kodim01t.jpg",
+    "sha256": "8fdb7053420aef52d4dd3af9c9aa41847ffc7436cd899c55b25016ae899534bc"
+  },
+  {
+    "filename": "kodim02t.jpg",
+    "relative_source": "data/kodak/kodim02t.jpg",
+    "sha256": "47bc913c8cc5d559167bf1f3a92299a9a172083914c42b39923036109827ee8e"
+  },
+  {
+    "filename": "kodim03t.jpg",
+    "relative_source": "data/kodak/kodim03t.jpg",
+    "sha256": "ddf750e85dbd01c390fe664c0d406b6321a66af934cd947ccede11289afe6ddc"
+  },
+  {
+    "filename": "kodim04t.jpg",
+    "relative_source": "data/kodak/kodim04t.jpg",
+    "sha256": "8da62fc6c40802e41c39ed5b6d10159ea6ba934759ee4ba8053c475f79234024"
+  },
+  {
+    "filename": "kodim05t.jpg",
+    "relative_source": "data/kodak/kodim05t.jpg",
+    "sha256": "f40a31526b9d610b3fcaa1c9bc852fad44b1582042fdcaf111996927003b2ab7"
+  },
+  {
+    "filename": "kodim06t.jpg",
+    "relative_source": "data/kodak/kodim06t.jpg",
+    "sha256": "784ced2f6ad16b25ce3c7c578bea808ef4ce79e0b8bc98e6f60b6d95ebc5d28f"
+  },
+  {
+    "filename": "kodim07t.jpg",
+    "relative_source": "data/kodak/kodim07t.jpg",
+    "sha256": "a5c293045f93dab2666cb2ed8a8926248f083d1ef47c42666770a762f65a26b3"
+  },
+  {
+    "filename": "kodim08t.jpg",
+    "relative_source": "data/kodak/kodim08t.jpg",
+    "sha256": "88d8fe4e2de9a852b258c9cb67bbe8145f29e2a2e6a37115d4a304fc8308fd9b"
+  },
+  {
+    "filename": "kodim09t.jpg",
+    "relative_source": "data/kodak/kodim09t.jpg",
+    "sha256": "4ce76be8b1c9d4395217252b819501dda8be3fc2f035757195119d47453b5d76"
+  },
+  {
+    "filename": "kodim10t.jpg",
+    "relative_source": "data/kodak/kodim10t.jpg",
+    "sha256": "c7ab382f9d5906f15bfe2e5c12676bac9db621615831222fca3980d1aa9c45dc"
+  },
+  {
+    "filename": "kodim11t.jpg",
+    "relative_source": "data/kodak/kodim11t.jpg",
+    "sha256": "dd2b21b0896f80910d05dee60e7594770466e0568a5f5f1d5650e71b8b112e36"
+  },
+  {
+    "filename": "kodim12t.jpg",
+    "relative_source": "data/kodak/kodim12t.jpg",
+    "sha256": "88a9177213f8688ffb97772b43afef1aafc149c6dd0e8c22da0fc519d54e8136"
+  },
+  {
+    "filename": "kodim13t.jpg",
+    "relative_source": "data/kodak/kodim13t.jpg",
+    "sha256": "e70ace170d0c91003011f85516f1bf5124ce587d583d32b8ceff42436168f611"
+  },
+  {
+    "filename": "kodim14t.jpg",
+    "relative_source": "data/kodak/kodim14t.jpg",
+    "sha256": "1ca4ac775c03bf28e4aeb753be8fa86cde6cecd7058a71edaa7e6f92de7bd21a"
+  },
+  {
+    "filename": "kodim15t.jpg",
+    "relative_source": "data/kodak/kodim15t.jpg",
+    "sha256": "1054663da27f3f34cc3758943b4f62e4377fbc99bee6eaba731d8463e21872f3"
+  },
+  {
+    "filename": "kodim16t.jpg",
+    "relative_source": "data/kodak/kodim16t.jpg",
+    "sha256": "e79bf596433c312c1b048ee0376fbf5902c18af6dba83d5ce7e5732ea9035b83"
+  },
+  {
+    "filename": "kodim17t.jpg",
+    "relative_source": "data/kodak/kodim17t.jpg",
+    "sha256": "819cc00bf2963afccae8ef21abf0529b7e953ae335696df33074c4b90b8786fa"
+  },
+  {
+    "filename": "kodim18t.jpg",
+    "relative_source": "data/kodak/kodim18t.jpg",
+    "sha256": "6952e02115a0d7b9197e7429ed4c35b9fdb59ea101fafb39ef8bf5b1c92eff6d"
+  },
+  {
+    "filename": "kodim19t.jpg",
+    "relative_source": "data/kodak/kodim19t.jpg",
+    "sha256": "69c64e9fb7520baca2bddc2cc14930b808c53b41c3cfa3054392326794093eb7"
+  },
+  {
+    "filename": "kodim20t.jpg",
+    "relative_source": "data/kodak/kodim20t.jpg",
+    "sha256": "625d6334e7d1cba0e3783126de53924d6f84894e6b17cfb0dacfba5ceeae7be5"
+  },
+  {
+    "filename": "kodim21t.jpg",
+    "relative_source": "data/kodak/kodim21t.jpg",
+    "sha256": "e6499653e4d62091acb8e3788a57f441b05d299afd73f2bace5373640de80100"
+  },
+  {
+    "filename": "kodim22t.jpg",
+    "relative_source": "data/kodak/kodim22t.jpg",
+    "sha256": "0c17e3bea8c48a66914a0eeeb338704f872d48c19864eae550d99a467a7349f4"
+  },
+  {
+    "filename": "kodim23t.jpg",
+    "relative_source": "data/kodak/kodim23t.jpg",
+    "sha256": "43f528e1a299a6e99a4af67b791e909aa94321ef0e51b6e0fae8b55d9f962d37"
+  },
+  {
+    "filename": "kodim24t.jpg",
+    "relative_source": "data/kodak/kodim24t.jpg",
+    "sha256": "a7d516c77f663704a7dd841bf83a8495328b7a4dc97d306ab7afff293bea4abb"
+  }
+]

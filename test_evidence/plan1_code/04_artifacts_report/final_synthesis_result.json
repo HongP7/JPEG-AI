@@ -1,0 +1,10 @@
+{
+  "combined_rows": 192,
+  "summary_groups": 8,
+  "expected_groups": 8,
+  "report_csv_exists": true,
+  "report_markdown_exists": true,
+  "artifact_report_included": true,
+  "synthesizer_return_code": 0,
+  "passed": true
+}

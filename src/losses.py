@@ -1,4 +1,5 @@
-﻿from typing import Dict
+import math
+from typing import Dict
 
 import torch
 import torch.nn as nn
@@ -38,6 +39,10 @@ class RateDistortionLoss(nn.Module):
             )
         self.lmbda = float(lmbda)
         self.eps = float(eps)
+        if not math.isfinite(self.lmbda) or self.lmbda <= 0:
+            raise ValueError(f"lmbda must be finite and positive, got {lmbda}")
+        if not math.isfinite(self.eps) or self.eps <= 0:
+            raise ValueError(f"eps must be finite and positive, got {eps}")
 
     def compute_bpp_loss(
         self,
@@ -52,11 +57,17 @@ class RateDistortionLoss(nn.Module):
         first_tensor = next(iter(likelihoods.values()))
         total_bits = torch.zeros((), device=first_tensor.device, dtype=torch.float32)
         for lk in likelihoods.values():
+            if not torch.isfinite(lk).all():
+                raise ValueError("likelihood tensors must contain only finite values.")
             probs = torch.clamp(lk.float(), min=self.eps, max=1.0)
             total_bits = total_bits + (-torch.log2(probs)).sum()
         return total_bits / float(num_pixels)
 
     def compute_distortion(self, x: torch.Tensor, x_hat: torch.Tensor) -> torch.Tensor:
+        if x.shape != x_hat.shape:
+            raise ValueError(
+                f"Shape mismatch between x {tuple(x.shape)} and x_hat {tuple(x_hat.shape)}"
+            )
         x_c = torch.clamp(x.float(), 0.0, 1.0)
         x_hat_c = torch.clamp(x_hat.float(), 0.0, 1.0)
 
@@ -85,10 +96,6 @@ class RateDistortionLoss(nn.Module):
         x_hat: torch.Tensor,
         likelihoods: Dict[str, torch.Tensor],
     ) -> Dict[str, torch.Tensor]:
-        if x.shape != x_hat.shape:
-            raise ValueError(
-                f"Shape mismatch between x {tuple(x.shape)} and x_hat {tuple(x_hat.shape)}"
-            )
         b, _, h, w = x.shape
         num_pixels = b * h * w
 

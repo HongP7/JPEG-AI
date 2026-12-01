@@ -1,0 +1,17 @@
+{
+  "command": [
+    "C:\\Users\\phucp\\anaconda3\\envs\\jpeg-ai\\python.exe",
+    "-m",
+    "src.train",
+    "--config",
+    "test_evidence/inputs/pilot_config.yaml",
+    "--loss-type",
+    "msssim",
+    "--exp-name",
+    "evidence_pilot_msssim"
+  ],
+  "return_code": 0,
+  "duration_seconds": 4.97,
+  "checkpoint_last_exists": true,
+  "checkpoint_best_exists": true
+}
