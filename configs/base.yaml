@@ -1,0 +1,29 @@
+﻿exp_name: hyperprior_mse_0.01
+seed: 42
+
+data:
+  train_dir: data/train
+  kodak_dir: data/kodak
+  patch_size: 256
+  batch_size: 2
+  grad_accum_steps: 4
+  num_workers: 2
+
+model:
+  arch: scale_hyperprior
+  num_channels: 128
+  latent_channels: 128
+  hyper_channels: 96
+
+loss:
+  type: mse
+  lmbda: 0.01
+
+train:
+  epochs: 20
+  lr: 0.0001
+  save_dir: runs
+
+eval:
+  pad_multiple: 64
+  output_csv: runs/summary_metrics.csv

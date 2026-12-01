@@ -1,0 +1,25 @@
+﻿# Dữ liệu ảnh và đầu ra thực nghiệm
+data/
+runs/
+
+# File tạm và cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Checkpoint và file nhị phân nặng
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.h5
+
+# Môi trường ảo & IDE
+.venv/
+venv/
+env/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
