@@ -1,34 +1,58 @@
-# JPEG-AI — Learned Image Compression (Pure PyTorch)
+# Khảo sát & Thực nghiệm Nén ảnh Học sâu (Learned Image Compression — JPEG AI)
 
-Dự án khảo sát nguyên lý nén ảnh dựa trên học sâu (**Learned Image Compression / Hyperprior**) và xây dựng pipeline thực nghiệm theo từng bước bằng **PyTorch thuần + `pytorch-msssim`** (không sử dụng thư viện `compressai` để tránh xung đột build C++), được tối ưu cho phần cứng GPU giới hạn (**NVIDIA GeForce RTX 3050 Ti Laptop GPU — 4 GB VRAM**).
-
----
-
-## Tổng quan Giai đoạn 1 (Đã hoàn thành)
-
-### Bước 1.1 — Môi trường & Khung thư mục
-* **Môi trường:** Conda environment `jpeg-ai` chạy Python 3.11, `torch` `2.6.0+cu124` với CUDA hoạt động (`torch.cuda.is_available() == True`) trên **NVIDIA GeForce RTX 3050 Ti Laptop GPU**.
-* **Thư viện chính:** `torch`, `torchvision`, `pytorch-msssim`, `numpy`, `pandas`, `pyyaml`, `matplotlib` (không cài `compressai`).
-* **Cấu trúc thư mục dự án:**
-  * `configs/` — cấu hình thí nghiệm (điều chỉnh `batch_size`, `grad_accum_steps`, `patch_size` phù hợp 4 GB VRAM).
-  * `data/train/` — tập ảnh huấn luyện.
-  * `data/kodak/` — tập ảnh đánh giá chuẩn.
-  * `src/` — mã nguồn (`datasets.py`, `models.py`, `losses.py`, `train.py`, `eval_rd.py`, `analyze_artifacts.py`).
-  * `runs/` — lưu checkpoint, log huấn luyện, bảng kết quả và ảnh phân tích.
-
-### Bước 1.2 — Chuẩn bị dữ liệu & `src/datasets.py`
-* **Tập huấn luyện (`data/train/`):** Lấy **150 ảnh đầu tiên** từ bộ **CLIC** (`clic2020_professional_train`) để vừa sức chạy thử nghiệm trên GPU 4 GB VRAM.
-* **Tập đánh giá (`data/kodak/`):** Bộ **24 ảnh** Kodak lossless (`kodim01.png` – `kodim24.png`), giữ nguyên kích thước gốc và tách biệt hoàn toàn khỏi tập huấn luyện.
-* **Module `src/datasets.py`:**
-  * `TrainPatchDataset`: đọc ảnh từ `data/train/`, chuẩn hóa `float32` trong `[0.0, 1.0]`, tự động pad (mode `reflect`) nếu ảnh nhỏ hơn `patch_size`, cắt ngẫu nhiên patch `256x256` và hỗ trợ lật ngang ngẫu nhiên (`random_hflip`).
-  * `EvalImageDataset`: đọc ảnh từ `data/kodak/`, giữ nguyên kích thước gốc và trả kèm tên file (cùng kích thước gốc).
+Dự án xây dựng và đánh giá hệ thống **Nén ảnh dựa trên học máy (Learned Image Compression — LIC)** theo định hướng **JPEG AI** sử dụng kiến trúc **Autoencoder kết hợp Hyperprior** trên nền tảng thuần **PyTorch** + `pytorch-msssim` (không phụ thuộc biên dịch C++ mở rộng), tối ưu hóa để chạy ổn định trên **NVIDIA GeForce RTX 3050 Ti (4 GB VRAM)**.
 
 ---
 
-## Kiểm tra lại Giai đoạn 1
+## 1. Mục tiêu & Phạm vi dự án
 
-Kiểm tra môi trường và GPU:
+* **Bài toán nén / giải nén:**
+  * **Chiều nén (Encoding):** Nhận ảnh RGB đầu vào kích thước $H \times W$ (được đệm theo bội số `64` khi cần), ánh xạ sang biểu diễn tiềm ẩn và ước lượng chi phí bit trên mỗi pixel (`bpp`).
+  * **Chiều giải nén (Decoding):** Tái tạo ảnh từ biểu diễn tiềm ẩn đã lượng tử hóa, cắt bỏ phần đệm về kích thước gốc $H \times W$ và đánh giá chất lượng qua `PSNR`, `MS-SSIM` cùng thời gian suy diễn (`enc_ms`, `dec_ms`).
+* **Hai trục thực nghiệm cốt lõi:**
+  1. **Trục 1 — Hàm mất mát & hệ số cân bằng $\lambda$ (`mse` vs `msssim`):** Khảo sát sự đánh đổi giữa `bpp`, `PSNR` và `MS-SSIM` trên `scale_hyperprior`.
+  2. **Trục 2 — Kiến trúc nhánh Hyperprior:** So sánh `scale_hyperprior`, `mean_scale_hyperprior`, và `residual_hyperprior` trên cùng hàm loss `mse` và tập đánh giá **Kodak**.
+* **Phân tích chất lượng & Artifacts (Giai đoạn 5):** Tính bản đồ lỗi (`error map`), tự động cắt các vùng `top-k` patch lỗi lớn nhất, phân loại các dạng artifacts đặc trưng (`texture_smoothing`, `edge_blur_ringing`, `color_shift`) và tổng hợp bảng/báo cáo.
 
-```powershell
-$PY = "C:\Users\phucp\anaconda3\envs\jpeg-ai\python.exe"
-& $PY -c "import torch, torchvision, pytorch_msssim, numpy, pandas, yaml, matplotlib; assert torch.cuda.is_available(), 'CUDA is False'; print('OK - CUDA:', torch.cuda.get_device_name(0), '| torch:', torch.__version__)"
+---
+
+## 2. Môi trường & Dữ liệu
+
+* **Phần cứng:** NVIDIA GeForce RTX 3050 Ti (**4 GB VRAM**).
+* **Môi trường phần mềm:**
+  * Conda environment: `jpeg-ai`
+  * Python: `3.11`
+  * PyTorch: `2.6.0+cu124` (CUDA enabled), `pytorch-msssim`, `pandas`, `numpy`, `matplotlib`
+* **Dữ liệu:**
+  * **Huấn luyện:** `150` ảnh từ tập **CLIC** (`data/train/`), cắt *patch* `256 x 256` (`4` *patch*/ảnh) với *micro-batching* (`batch_size = 1`), *gradient accumulation* (`8` bước), hỗ trợ lưu/khôi phục *checkpoint* (`best.pt`, `--resume`).
+  * **Đánh giá:** Tập chuẩn **Kodak** (`data/kodak/`, `24` ảnh) và mốc đối chiếu truyền thống `jpeg_baseline` (`q75`).
+
+---
+
+## 3. Cấu trúc thư mục dự án
+
+```text
+JPEG-AI/
+├── data/
+│   ├── kodak/                  # 24 ảnh đánh giá Kodak
+│   └── train/                  # 150 ảnh huấn luyện CLIC
+├── src/
+│   ├── datasets.py             # TrainPatchDataset và EvalImageDataset
+│   ├── models.py               # scale_hyperprior, mean_scale_hyperprior, residual_hyperprior
+│   ├── losses.py               # RateDistortionLoss (MSE và MS-SSIM)
+│   ├── train.py                # Huấn luyện micro-batch, grad accumulation, checkpoint & --resume
+│   ├── eval_rd.py              # Padding/unpad, tính bpp/PSNR/MS-SSIM/enc_ms/dec_ms, JPEG baseline
+│   ├── analyze_artifacts.py    # Error map, top-k patch, phân loại artifacts & ảnh ghép so sánh
+│   └── synthesize_report.py    # Tổng hợp bảng CSV và báo cáo nháp Giai đoạn 5 từ runs/
+├── runs/
+│   ├── summary_metrics.csv             # Log chi tiết các lần đánh giá trên Kodak
+│   ├── rd_summary_mean.csv             # Bảng trung bình R-D
+│   ├── final_synthesis_table.csv       # Bảng tổng hợp các cấu hình (Bước 5.2)
+│   ├── report_draft_stage5.md          # Bản nháp tổng hợp R-D & artifacts (Bước 5.2)
+│   ├── rd_curves_kodak.png             # Biểu đồ đường cong R-D toàn cảnh
+│   ├── rd_curves_kodak_lic_zoom.png    # Biểu đồ phóng to vùng bitrate thấp của LIC
+│   ├── artifacts_analysis/             # Phân tích MSE vs MS-SSIM (3 ảnh kodim01t - kodim03t)
+│   ├── artifacts_analysis_arch/        # Phân tích Mean-Scale vs Residual (kodim01t - kodim02t)
+│   ├── artifacts_analysis_4img/        # Phân tích mở rộng 4 ảnh (kodim01t - kodim04t)
+│   └── <exp_name>/                     # Checkpoint (best.pt) và train_log.csv từng thí nghiệm
+└── README.md
