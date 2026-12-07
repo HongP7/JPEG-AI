@@ -103,14 +103,27 @@ def compute_ms_ssim(x: torch.Tensor, x_hat: torch.Tensor, data_range: float = 1.
     return float(val.item())
 
 
-def _jpeg_roundtrip_tensor(img_chw: torch.Tensor, quality: int) -> Tuple[torch.Tensor, float, float, float]:
-    """Mã hóa/giải mã ảnh RGB [0, 1] qua JPEG in-memory và trả về (x_hat_bchw, bpp, enc_ms, dec_ms)."""
+# Codec cổ điển chạy qua Pillow: cùng một khung đo (bpp thật từ số byte, PSNR/MS-SSIM).
+PILLOW_CODECS = {"jpeg": "JPEG", "webp": "WEBP", "avif": "AVIF"}
+JPEG_MAX_QUALITY = 95
+
+
+def _pillow_roundtrip_tensor(
+    img_chw: torch.Tensor, codec: str, quality: int
+) -> Tuple[torch.Tensor, float, float, float]:
+    """Mã hóa/giải mã ảnh RGB [0, 1] in-memory qua một codec Pillow.
+
+    Trả về (x_hat_bchw, bpp, enc_ms, dec_ms). bpp tính từ số byte thật của file.
+    """
+    name = codec.lower()
+    if name not in PILLOW_CODECS:
+        raise ValueError(f"Unsupported codec '{codec}'. Chọn một trong {sorted(PILLOW_CODECS)}.")
     _, h, w = img_chw.shape
     pil_img = TF.to_pil_image(torch.clamp(img_chw.detach().cpu(), 0.0, 1.0))
 
     t0 = time.perf_counter()
     buf = io.BytesIO()
-    pil_img.save(buf, format="JPEG", quality=int(quality))
+    pil_img.save(buf, format=PILLOW_CODECS[name], quality=int(quality))
     enc_ms = (time.perf_counter() - t0) * 1000.0
 
     raw_bytes = buf.getvalue()
@@ -123,6 +136,22 @@ def _jpeg_roundtrip_tensor(img_chw: torch.Tensor, quality: int) -> Tuple[torch.T
     dec_ms = (time.perf_counter() - t1) * 1000.0
 
     return x_hat, float(bpp), float(enc_ms), float(dec_ms)
+
+
+def _jpeg_roundtrip_tensor(img_chw: torch.Tensor, quality: int) -> Tuple[torch.Tensor, float, float, float]:
+    """Giữ API cũ cho JPEG; codec khác dùng ``_pillow_roundtrip_tensor``."""
+    return _pillow_roundtrip_tensor(img_chw, "jpeg", quality)
+
+
+def _save_decoded_image(x_hat: torch.Tensor, stem: str, root: Optional[str], exp_name: str) -> None:
+    """Lưu ảnh đã giải mã để đo metric ngữ nghĩa (rank-1/cosine) sau đó."""
+    if not root:
+        return
+    target = Path(root) / exp_name
+    target.mkdir(parents=True, exist_ok=True)
+    image = TF.to_pil_image(torch.clamp(x_hat.detach().cpu().squeeze(0), 0.0, 1.0))
+    image.save(target / f"{Path(stem).stem}.png")
+    return None
 
 
 def _load_config(config_path: Optional[str]) -> Dict[str, Any]:
@@ -165,6 +194,7 @@ def evaluate_dataset(
     config_path: Optional[str] = None,
     multiple: int = 64,
     codec_mode: str = "estimated",
+    save_decoded_dir: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     if codec_mode not in {"estimated", "bitstream"}:
         raise ValueError(f"Unsupported codec_mode '{codec_mode}'.")
@@ -186,8 +216,8 @@ def evaluate_dataset(
             checkpoint_config = {}
 
     if checkpoint is None:
-        resolved_arch = "jpeg_baseline"
-        resolved_loss = f"jpeg_q{quality}"
+        resolved_arch = f"{baseline.lower()}_baseline"
+        resolved_loss = f"{baseline.lower()}_q{quality}"
         resolved_lambda = f"q{quality}"
     else:
         checkpoint_model_config = checkpoint_config.get("model", checkpoint_config)
@@ -283,6 +313,7 @@ def evaluate_dataset(
                     rate_source = "actual_entropy_bitstream"
                     elapsed_ms = ""
 
+                _save_decoded_image(x_hat, fname, save_decoded_dir, resolved_exp_name)
                 psnr_val = compute_psnr(x, x_hat, max_val=1.0)
                 msssim_val = compute_ms_ssim(x, x_hat, data_range=1.0)
 
@@ -302,22 +333,27 @@ def evaluate_dataset(
                     "dec_ms": round(dec_ms, 3) if dec_ms != "" else "",
                 })
     else:
-        if baseline.lower() != "jpeg":
-            raise ValueError(f"Unsupported baseline '{baseline}'. Use 'jpeg' or provide --checkpoint.")
+        codec_name = baseline.lower()
+        if codec_name not in PILLOW_CODECS:
+            raise ValueError(
+                f"Unsupported baseline '{baseline}'. Use one of {sorted(PILLOW_CODECS)} "
+                "or provide --checkpoint."
+            )
         for idx in range(len(dataset)):
             img, fname, (orig_h, orig_w) = dataset[idx]
-            x_hat, bpp, enc_ms, dec_ms = _jpeg_roundtrip_tensor(img, quality=quality)
+            x_hat, bpp, enc_ms, dec_ms = _pillow_roundtrip_tensor(img, codec_name, quality=quality)
             x_ref = img.unsqueeze(0)
+            _save_decoded_image(x_hat, fname, save_decoded_dir, resolved_exp_name)
             psnr_val = compute_psnr(x_ref, x_hat, max_val=1.0)
             msssim_val = compute_ms_ssim(x_ref, x_hat, data_range=1.0)
 
             rows.append({
                 "exp_name": resolved_exp_name,
                 "arch": resolved_arch,
-                "loss_type": f"jpeg_q{quality}",
+                "loss_type": f"{codec_name}_q{quality}",
                 "lambda_val": f"q{quality}",
                 "bpp": round(bpp, 6),
-                "rate_source": "actual_jpeg_bytes",
+                "rate_source": f"actual_{codec_name}_bytes",
                 "estimated_bpp": "",
                 "actual_bpp": round(bpp, 6),
                 "psnr": round(psnr_val, 4),
@@ -345,8 +381,22 @@ def main() -> None:
     parser.add_argument("--loss_type", type=str, default="jpeg_q75", help="Loss label or baseline label.")
     parser.add_argument("--lambda_val", type=str, default="q75", help="Lambda value or JPEG quality label.")
     parser.add_argument("--exp_name", type=str, default=None, help="Experiment name stored in the CSV.")
-    parser.add_argument("--baseline", type=str, default="jpeg", choices=["jpeg"], help="Baseline used without --checkpoint.")
-    parser.add_argument("--quality", type=int, default=75, help="JPEG quality (1-95) for the baseline.")
+    parser.add_argument(
+        "--baseline",
+        type=str,
+        default="jpeg",
+        choices=sorted(PILLOW_CODECS),
+        help="Codec cổ điển dùng khi không có --checkpoint.",
+    )
+    parser.add_argument(
+        "--quality", type=int, default=75, help="Chất lượng codec cổ điển (JPEG: 1-95; WebP/AVIF: 1-100)."
+    )
+    parser.add_argument(
+        "--save-decoded-dir",
+        type=str,
+        default=None,
+        help="Lưu ảnh đã giải mã (mỗi exp_name một thư mục) để đo rank-1/cosine.",
+    )
     parser.add_argument(
         "--qualities",
         type=int,
@@ -354,25 +404,38 @@ def main() -> None:
         default=None,
         help="Evaluate a JPEG quality sweep, e.g. --qualities 30 50 70 85.",
     )
-    parser.add_argument("--data_dir", type=str, default="data/kodak", help="Evaluation image directory.")
+    parser.add_argument(
+        "--eval-dir",
+        "--data_dir",
+        dest="data_dir",
+        type=str,
+        default="data/kodak",
+        help="Evaluation image directory (Kodak, hoặc thư mục ảnh mặt đã align).",
+    )
     parser.add_argument("--out_csv", type=str, default="runs/summary_metrics_v2.csv", help="Output summary CSV.")
     parser.add_argument("--multiple", type=int, default=64, help="Image padding multiple.")
     args = parser.parse_args()
 
     qualities = args.qualities or [args.quality]
-    if any(quality < 1 or quality > 95 for quality in qualities):
-        parser.error("JPEG quality values must be between 1 and 95.")
+    max_quality = JPEG_MAX_QUALITY if args.baseline == "jpeg" else 100
+    if any(quality < 1 or quality > max_quality for quality in qualities):
+        parser.error(
+            f"{args.baseline} quality values must be between 1 and {max_quality}."
+        )
     if args.checkpoint and args.qualities:
         parser.error("--qualities is only valid for the JPEG baseline.")
     if args.codec_mode == "bitstream" and not args.checkpoint:
         parser.error("--codec-mode bitstream requires --checkpoint.")
     rows = []
     for quality in qualities:
+        sweep_name = args.exp_name
+        if sweep_name and len(qualities) > 1:
+            sweep_name = f"{sweep_name}_q{quality}"
         rows.extend(
             evaluate_dataset(
                 data_dir=args.data_dir,
                 out_csv=args.out_csv,
-                exp_name=args.exp_name,
+                exp_name=sweep_name,
                 arch=args.arch,
                 loss_type=args.loss_type,
                 lambda_val=args.lambda_val,
@@ -382,6 +445,7 @@ def main() -> None:
                 config_path=args.config,
                 multiple=args.multiple,
                 codec_mode=args.codec_mode,
+                save_decoded_dir=args.save_decoded_dir,
             )
         )
     mean_bpp = sum(r["bpp"] for r in rows) / max(1, len(rows))

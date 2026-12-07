@@ -1,0 +1,299 @@
+{
+  "num_samples": 400,
+  "num_identities": 40,
+  "train_identities": [
+    "s12",
+    "s13",
+    "s18",
+    "s19",
+    "s2",
+    "s20",
+    "s21",
+    "s24",
+    "s26",
+    "s27",
+    "s28",
+    "s29",
+    "s3",
+    "s30",
+    "s31",
+    "s32",
+    "s33",
+    "s35",
+    "s36",
+    "s37",
+    "s38",
+    "s39",
+    "s4",
+    "s40",
+    "s5",
+    "s6",
+    "s7",
+    "s9"
+  ],
+  "val_identities": [
+    "s1",
+    "s11",
+    "s14",
+    "s15",
+    "s34",
+    "s8"
+  ],
+  "test_identities": [
+    "s10",
+    "s16",
+    "s17",
+    "s22",
+    "s23",
+    "s25"
+  ],
+  "train_images": 280,
+  "test_images": 60,
+  "image_shape": [
+    112,
+    92
+  ],
+  "num_pixels": 10304,
+  "configs": [
+    {
+      "k": 5,
+      "bits": 2,
+      "bpp": 0.00097,
+      "basis_bytes": 247296,
+      "bpp_with_basis": 3.20097,
+      "explained_variance": 0.492548,
+      "mean_cosine": 0.883531,
+      "rank1_accuracy": 0.783333
+    },
+    {
+      "k": 5,
+      "bits": 4,
+      "bpp": 0.001941,
+      "basis_bytes": 247296,
+      "bpp_with_basis": 3.201941,
+      "explained_variance": 0.492548,
+      "mean_cosine": 0.993172,
+      "rank1_accuracy": 0.966667
+    },
+    {
+      "k": 5,
+      "bits": 6,
+      "bpp": 0.002911,
+      "basis_bytes": 247296,
+      "bpp_with_basis": 3.202911,
+      "explained_variance": 0.492548,
+      "mean_cosine": 0.999608,
+      "rank1_accuracy": 0.95
+    },
+    {
+      "k": 5,
+      "bits": 8,
+      "bpp": 0.003882,
+      "basis_bytes": 247296,
+      "bpp_with_basis": 3.203882,
+      "explained_variance": 0.492548,
+      "mean_cosine": 0.999974,
+      "rank1_accuracy": 0.933333
+    },
+    {
+      "k": 10,
+      "bits": 2,
+      "bpp": 0.001941,
+      "basis_bytes": 453376,
+      "bpp_with_basis": 5.868608,
+      "explained_variance": 0.61051,
+      "mean_cosine": 0.892936,
+      "rank1_accuracy": 0.983333
+    },
+    {
+      "k": 10,
+      "bits": 4,
+      "bpp": 0.003882,
+      "basis_bytes": 453376,
+      "bpp_with_basis": 5.870549,
+      "explained_variance": 0.61051,
+      "mean_cosine": 0.993222,
+      "rank1_accuracy": 0.983333
+    },
+    {
+      "k": 10,
+      "bits": 6,
+      "bpp": 0.005823,
+      "basis_bytes": 453376,
+      "bpp_with_basis": 5.87249,
+      "explained_variance": 0.61051,
+      "mean_cosine": 0.999583,
+      "rank1_accuracy": 0.983333
+    },
+    {
+      "k": 10,
+      "bits": 8,
+      "bpp": 0.007764,
+      "basis_bytes": 453376,
+      "bpp_with_basis": 5.874431,
+      "explained_variance": 0.61051,
+      "mean_cosine": 0.999975,
+      "rank1_accuracy": 0.983333
+    },
+    {
+      "k": 20,
+      "bits": 2,
+      "bpp": 0.003882,
+      "basis_bytes": 865536,
+      "bpp_with_basis": 11.203882,
+      "explained_variance": 0.715836,
+      "mean_cosine": 0.892074,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 20,
+      "bits": 4,
+      "bpp": 0.007764,
+      "basis_bytes": 865536,
+      "bpp_with_basis": 11.207764,
+      "explained_variance": 0.715836,
+      "mean_cosine": 0.992902,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 20,
+      "bits": 6,
+      "bpp": 0.011646,
+      "basis_bytes": 865536,
+      "bpp_with_basis": 11.211646,
+      "explained_variance": 0.715836,
+      "mean_cosine": 0.999558,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 20,
+      "bits": 8,
+      "bpp": 0.015528,
+      "basis_bytes": 865536,
+      "bpp_with_basis": 11.215528,
+      "explained_variance": 0.715836,
+      "mean_cosine": 0.999974,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 40,
+      "bits": 2,
+      "bpp": 0.007764,
+      "basis_bytes": 1689856,
+      "bpp_with_basis": 21.874431,
+      "explained_variance": 0.807228,
+      "mean_cosine": 0.891705,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 40,
+      "bits": 4,
+      "bpp": 0.015528,
+      "basis_bytes": 1689856,
+      "bpp_with_basis": 21.882195,
+      "explained_variance": 0.807228,
+      "mean_cosine": 0.992832,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 40,
+      "bits": 6,
+      "bpp": 0.023292,
+      "basis_bytes": 1689856,
+      "bpp_with_basis": 21.889959,
+      "explained_variance": 0.807228,
+      "mean_cosine": 0.999548,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 40,
+      "bits": 8,
+      "bpp": 0.031056,
+      "basis_bytes": 1689856,
+      "bpp_with_basis": 21.897723,
+      "explained_variance": 0.807228,
+      "mean_cosine": 0.999973,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 80,
+      "bits": 2,
+      "bpp": 0.015528,
+      "basis_bytes": 3338496,
+      "bpp_with_basis": 43.215528,
+      "explained_variance": 0.888079,
+      "mean_cosine": 0.891745,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 80,
+      "bits": 4,
+      "bpp": 0.031056,
+      "basis_bytes": 3338496,
+      "bpp_with_basis": 43.231056,
+      "explained_variance": 0.888079,
+      "mean_cosine": 0.99273,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 80,
+      "bits": 6,
+      "bpp": 0.046584,
+      "basis_bytes": 3338496,
+      "bpp_with_basis": 43.246584,
+      "explained_variance": 0.888079,
+      "mean_cosine": 0.999541,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 80,
+      "bits": 8,
+      "bpp": 0.062112,
+      "basis_bytes": 3338496,
+      "bpp_with_basis": 43.262112,
+      "explained_variance": 0.888079,
+      "mean_cosine": 0.999972,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 160,
+      "bits": 2,
+      "bpp": 0.031056,
+      "basis_bytes": 6635776,
+      "bpp_with_basis": 85.897723,
+      "explained_variance": 0.958575,
+      "mean_cosine": 0.890027,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 160,
+      "bits": 4,
+      "bpp": 0.062112,
+      "basis_bytes": 6635776,
+      "bpp_with_basis": 85.928778,
+      "explained_variance": 0.958575,
+      "mean_cosine": 0.992563,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 160,
+      "bits": 6,
+      "bpp": 0.093168,
+      "basis_bytes": 6635776,
+      "bpp_with_basis": 85.959834,
+      "explained_variance": 0.958575,
+      "mean_cosine": 0.999529,
+      "rank1_accuracy": 1.0
+    },
+    {
+      "k": 160,
+      "bits": 8,
+      "bpp": 0.124224,
+      "basis_bytes": 6635776,
+      "bpp_with_basis": 85.99089,
+      "explained_variance": 0.958575,
+      "mean_cosine": 0.999972,
+      "rank1_accuracy": 1.0
+    }
+  ]
+}

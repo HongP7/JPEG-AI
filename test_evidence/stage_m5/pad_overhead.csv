@@ -1,0 +1,2 @@
+rate_source,num_images,image_shape,padded_shape,area_overhead,mean_bpp_original,mean_bpp_coded,mean_psnr
+actual_entropy_bitstream,180,112x92,128x128,0.5901,0.228261,0.143555,13.5482

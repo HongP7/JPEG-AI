@@ -1,0 +1,38 @@
+﻿# LIC nhỏ cho nhánh ảnh mặt (ORL): patch 64, kênh 16/16/8, CPU-friendly.
+# Tập train chỉ chứa danh tính của split train (xem runs/faces_train/identity_split.json),
+# test là 6 danh tính giữ riêng trong runs/pca_face/test_images.
+exp_name: lic_faces_mse
+
+data:
+  train_dir: runs/faces_train/images
+  kodak_dir: runs/pca_face/test_images
+  patch_size: 64
+  patches_per_image: 2
+  max_train_images: null
+  val_fraction: 0.15
+
+model:
+  arch: scale_hyperprior
+  num_features: 16
+  latent_channels: 16
+  hyper_channels: 8
+
+loss:
+  type: mse
+  lmbda: 0.02
+
+train:
+  seed: 42
+  batch_size: 4
+  grad_accum_steps: 1
+  epochs: 12
+  lr: 0.0002
+  grad_clip: 1.0
+  amp: false
+  num_workers: 0
+  run_dir: runs/faces_train/runs
+  exp_name: lic_faces_mse
+
+eval:
+  pad_multiple: 64
+  output_csv: runs/faces_lic/summary.csv

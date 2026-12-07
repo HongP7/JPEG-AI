@@ -1,0 +1,3 @@
+anchor_arch,arch,exp_name,rate_source,metric,bd_rate_percent,anchor_points,test_points,note
+jpeg_baseline,pca,(mọi cấu hình),actual_pca_coefficients,ms_ssim,,11,14,Anchor and test curves do not overlap in quality.
+jpeg_baseline,pca,(mọi cấu hình),actual_pca_coefficients,psnr,,11,14,Anchor and test curves do not overlap in quality.

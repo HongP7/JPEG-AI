@@ -1,0 +1,12 @@
+{
+  "params_total": 52443,
+  "params_trainable": 52443,
+  "checkpoint_mib": 0.2,
+  "encode_macs_per_image": 13622528,
+  "decode_macs_per_image": 38675456,
+  "encode_gmacs": 0.0136,
+  "decode_gmacs": 0.0387,
+  "pixels": 16384,
+  "macs_per_pixel": 3192.02,
+  "checkpoint": "runs/faces_train/runs/lic_faces_mse/checkpoints/best.pt"
+}
