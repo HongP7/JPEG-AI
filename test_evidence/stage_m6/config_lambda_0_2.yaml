@@ -1,0 +1,30 @@
+exp_name: div2k_lic_mse_lam0_2
+data:
+  train_dir: data/train
+  kodak_dir: data/kodak
+  patch_size: 128
+  patches_per_image: 1
+  max_train_images: 256
+  val_fraction: 0.2
+model:
+  arch: scale_hyperprior
+  num_features: 16
+  latent_channels: 16
+  hyper_channels: 8
+loss:
+  type: mse
+  lmbda: 0.2
+train:
+  seed: 42
+  batch_size: 4
+  grad_accum_steps: 1
+  epochs: 10
+  lr: 0.0002
+  grad_clip: 1.0
+  amp: false
+  num_workers: 0
+  run_dir: runs\div2k_train
+  exp_name: div2k_lic_mse_lam0_2
+eval:
+  pad_multiple: 64
+  output_csv: runs/div2k_rd/summary.csv

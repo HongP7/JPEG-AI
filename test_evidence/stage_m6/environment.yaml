@@ -1,0 +1,6 @@
+python: 3.13.14
+platform: Windows-11-10.0.22621-SP0
+torch: 2.15.0+cpu
+cuda: null
+cuda_available: false
+device: cpu

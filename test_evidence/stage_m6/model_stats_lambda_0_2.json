@@ -1,0 +1,13 @@
+{
+  "params_total": 52443,
+  "params_trainable": 52443,
+  "model_weights_mib": 0.2,
+  "encode_macs_per_image": 13622528,
+  "decode_macs_per_image": 38675456,
+  "encode_gmacs": 0.0136,
+  "decode_gmacs": 0.0387,
+  "pixels": 16384,
+  "macs_per_pixel": 3192.02,
+  "checkpoint": "runs\\div2k_train\\div2k_lic_mse_lam0_2\\checkpoints\\best.pt",
+  "checkpoint_file_mib": 0.633
+}

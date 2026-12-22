@@ -74,7 +74,7 @@ def measure(model: nn.Module, height: int, width: int) -> Dict[str, float]:
     return {
         "params_total": total_params,
         "params_trainable": trainable,
-        "checkpoint_mib": round(total_params * 4 / (1024 * 1024), 3),
+        "model_weights_mib": round(total_params * 4 / (1024 * 1024), 3),
         "encode_macs_per_image": int(encoder_macs),
         "decode_macs_per_image": int(decoder_macs),
         "encode_gmacs": round(encoder_macs / 1e9, 4),
@@ -101,11 +101,17 @@ def main() -> None:
 
     stats = measure(model, args.height, args.width)
     stats["checkpoint"] = args.checkpoint
+    stats["checkpoint_file_mib"] = round(
+        Path(args.checkpoint).stat().st_size / (1024 * 1024),
+        3,
+    )
     target = Path(args.out_json)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
-        f"OK - params={stats['params_total']:,} ({stats['checkpoint_mib']} MiB) "
+        f"OK - params={stats['params_total']:,} "
+        f"weights={stats['model_weights_mib']} MiB "
+        f"checkpoint={stats['checkpoint_file_mib']} MiB "
         f"enc={stats['encode_gmacs']} GMACs dec={stats['decode_gmacs']} GMACs "
         f"-> {str(target).encode('ascii', 'backslashreplace').decode('ascii')}"
     )

@@ -221,8 +221,11 @@ def evaluate_dataset(
         resolved_lambda = f"q{quality}"
     else:
         checkpoint_model_config = checkpoint_config.get("model", checkpoint_config)
+        checkpoint_loss_config = checkpoint_config.get("loss", {})
         if not isinstance(checkpoint_model_config, dict):
             checkpoint_model_config = {}
+        if not isinstance(checkpoint_loss_config, dict):
+            checkpoint_loss_config = {}
         resolved_arch = arch if arch != "jpeg_baseline" else str(
             cfg.get("model", {}).get(
                 "arch",
@@ -238,7 +241,10 @@ def evaluate_dataset(
         resolved_lambda = lambda_val if lambda_val != "q75" else str(
             cfg.get("loss", {}).get(
                 "lmbda",
-                checkpoint_config.get("lmbda", 0.01),
+                checkpoint_loss_config.get(
+                    "lmbda",
+                    checkpoint_config.get("lmbda", 0.01),
+                ),
             )
         )
     resolved_exp_name = exp_name or str(

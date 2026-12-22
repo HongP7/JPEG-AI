@@ -56,7 +56,7 @@ class EvaluationTests(unittest.TestCase):
                 "model_state": model.state_dict(),
                 "config": {
                     "model": model_config,
-                    "loss": {"type": "mse", "lmbda": 0.01},
+                    "loss": {"type": "mse", "lmbda": 0.08},
                 },
             },
             checkpoint,
@@ -68,6 +68,7 @@ class EvaluationTests(unittest.TestCase):
             arch="scale_hyperprior",
         )
         self.assertEqual(rows[0]["rate_source"], "estimated_entropy")
+        self.assertEqual(rows[0]["lambda_val"], "0.08")
         self.assertGreater(rows[0]["estimated_bpp"], 0)
         self.assertEqual(rows[0]["actual_bpp"], "")
         self.assertEqual(rows[0]["dec_ms"], "")
